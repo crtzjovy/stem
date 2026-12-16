@@ -1,0 +1,26 @@
+name: Build IPA
+on:
+  push:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile
+        run: |
+          APP=build/Payload/Nector.app
+          mkdir -p "$APP"
+          xcrun -sdk iphoneos swiftc -target arm64-apple-ios15.0 -parse-as-library -O \
+            -module-name Nector Sources/App.swift -o "$APP/Nector"
+          cp Info.plist "$APP/"
+          cp -R web "$APP/web"
+          cp icons/*.png "$APP/"
+          plutil -lint "$APP/Info.plist"
+      - name: Package
+        run: cd build && zip -qry ../Nector.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Nector-ipa
+          path: Nector.ipa
